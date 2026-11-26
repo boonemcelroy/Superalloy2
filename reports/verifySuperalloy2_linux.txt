@@ -1,0 +1,113 @@
+Superalloy 2 v0.1 — verification report
+Internal rate 176.4 kHz (the plugin oversamples 44.1–96 kHz hosts to 176.4 / 192 kHz)
+
+A. The ladder: gate voltage that locks each metal at its magnetic onset
+   step-up 1:10   lock T/T_C = 1.01 (margin 0.0099)   gate coupling 60600.0 V per unit gap
+   Curie shift 4.920 mK per gate volt; signal: ±0.855 K at 0 dBFS (bus 173.7 V peak), ±6.789 K at +18 dBFS
+   negative peaks cross the Curie point (D = 0) at +10.77 dBFS
+   metal                      gap g    gate kV  basis
+   Superconductor               —  not gated  not gated: a superconductor expels flux (Meissner); the null reference
+   Silver                    0.9091     +54.49  [A] Stoner S = 1.1, taken equal to copper (s-band noble metal)
+   Copper                    0.9091     +54.49  [D] Stoner S = 1.1 [ZW]
+   Gold                      0.9091     +54.49  [A] Stoner S = 1.1, taken equal to copper (s-band noble metal)
+   Rhodium                   0.5556     +33.07  [A] Stoner S = 1.8, between Pt and Cu by measured susceptibility (Pt > Rh > Ir)
+   Iridium                   0.7692     +46.02  [A] Stoner S = 1.3, same reasoning as rhodium
+   Platinum-Iridium 10       0.5000     +29.70  [D]+[A] Pt S = 2.2 [ZW], diluted 10 % by iridium: S = 2.0
+   Monel 400                -0.0335      -2.63  [D] Curie point 21–49 °C [SMB]; midpoint 35 °C: magnetic at 25 °C with no gate
+   Haynes 188                0.9785     +58.70  [A] 'non-magnetic', no number published; Co-Ni-Cr base like MP35N, so MP35N's θ = 6.4 K
+   MP35N                     0.9785     +58.70  [D] Curie–Weiss θ = 6.4 K [LU]
+   Waspaloy                  0.1467      +8.29  [D]+[A] permeability 1.004 at 200 Oe [SMB]; θ ≈ 254 K via Curie–Weiss with the proxy C
+   Inconel 718               0.4595     +27.25  [D] Curie point −112 °C, annealed and aged [SMB]
+   Hastelloy C-276           1.0000     +60.00  [D]+[A] permeability 1.0002 (Special Metals); the proxy C gives θ < 0, so θ = 0 taken
+   Inconel 625               0.9783     +58.68  [D]+[A] Curie point below −196 °C [SMB]; permeability 1.0006 gives θ ≈ 6.5 K
+   René 41                  0.2935     +17.18  [D]+[A] permeability < 1.002 [HAY], an upper bound used as the value: θ ≈ 211 K
+  [PASS] A1 most stubborn metal needs exactly 60 kV (60.000000 kV)
+  [PASS] A2 every gate within ±60 kV 
+  [PASS] A3 Monel needs a negative gate (magnetic at 25 °C with no gate) (-2.63 kV)
+  [PASS] A4 Curie crossing sits well above 0 dBFS (+10.77 dBFS)
+
+B. Superconductor: not gated, the null reference
+  [PASS] B1 superconductor = DC-free input (residual -213.6 dB)
+  [PASS] B2 superconductor is never gated 
+
+C. Waveshaping budget (owner: up to 0.1 % THD, 0 dBFS, 1 kHz)
+   metal                     THD 1k    H2 dB    H3 dB  THD 100Hz    THD 10k 1k −18dB
+   Superconductor           0.0000%   -186.1   -197.1    0.0000%    0.0000%   0.00000%
+   Silver                   0.0056%    -85.0   -117.4    0.0098%    0.0006%   0.00071%
+   Copper                   0.0062%    -84.1   -116.0    0.0100%    0.0007%   0.00078%
+   Gold                     0.0103%    -79.7   -109.4    0.0108%    0.0011%   0.00129%
+   Rhodium                  0.0301%    -70.4    -94.7    0.0117%    0.0043%   0.00373%
+   Iridium                  0.0359%    -68.9    -92.2    0.0118%    0.0055%   0.00444%
+   Platinum-Iridium 10      0.1000%    -60.1    -75.2    0.0137%    0.1135%   0.01168%
+   Monel 400                0.0961%    -60.5    -75.1    0.0213%    0.3163%   0.01117%
+   Haynes 188               0.0804%    -62.0    -77.3    0.0355%    0.4964%   0.00945%
+   MP35N                    0.0798%    -62.1    -77.4    0.0361%    0.4997%   0.00938%
+   Waspaloy                 0.0744%    -62.7    -78.4    0.0412%    0.5201%   0.00878%
+   Inconel 718              0.0739%    -62.8    -78.5    0.0418%    0.5213%   0.00872%
+   Hastelloy C-276          0.0733%    -62.8    -78.5    0.0423%    0.5223%   0.00866%
+   Inconel 625              0.0725%    -62.9    -78.7    0.0431%    0.5235%   0.00857%
+   René 41                 0.0725%    -62.9    -78.7    0.0431%    0.5235%   0.00857%
+  [PASS] C1 every metal within 0.1 % THD at 0 dBFS, 1 kHz (worst 0.10000 %)
+  [PASS] C2 budget used (calibration holds) (worst 0.10000 %)
+  [PASS] C3 distortion falls with level (−18 dBFS: 15–21 dB less) 
+  [PASS] C4 second harmonic dominates (voltage route) (worst H3 -75.1 dB)
+
+D. Small-signal response through the engine vs the analytic model (−40 dBFS)
+   metal (dB re input)           20       100      1000      5000     10000     20000
+   Superconductor           -0.0000   -0.0000   -0.0000   -0.0000   -0.0000   -0.0000
+   Silver                   +0.0066   +0.0057   -0.0033   -0.0044   -0.0047   -0.0055
+   Copper                   +0.0069   +0.0060   -0.0035   -0.0048   -0.0050   -0.0058
+   Gold                     +0.0084   +0.0078   -0.0043   -0.0068   -0.0071   -0.0077
+   Rhodium                  +0.0133   +0.0131   -0.0033   -0.0154   -0.0162   -0.0166
+   Iridium                  +0.0145   +0.0143   -0.0022   -0.0179   -0.0189   -0.0195
+   Platinum-Iridium 10      +0.0299   +0.0332   +0.0273   -0.0474   -0.0976   -0.1216
+   Monel 400                +0.0221   +0.0358   +0.0336   -0.0222   -0.1172   -0.2215
+   Haynes 188               -0.0144   +0.0296   +0.0301   -0.0012   -0.0812   -0.2585
+   MP35N                    -0.0162   +0.0293   +0.0299   -0.0008   -0.0797   -0.2578
+   Waspaloy                 -0.0342   +0.0269   +0.0283   +0.0028   -0.0668   -0.2471
+   Inconel 718              -0.0362   +0.0267   +0.0282   +0.0031   -0.0656   -0.2456
+   Hastelloy C-276          -0.0381   +0.0264   +0.0281   +0.0034   -0.0644   -0.2441
+   Inconel 625              -0.0411   +0.0261   +0.0279   +0.0038   -0.0626   -0.2418
+   René 41                 -0.0411   +0.0261   +0.0279   +0.0038   -0.0626   -0.2418
+  [PASS] D1 engine matches analytic small-signal model (worst 0.00055 dB)
+
+E. Programme level on exact pink noise, −20 dBFS RMS (owner: within 0.01 dB)
+   Superconductor         -0.00000 dB
+   Silver                 -0.00001 dB
+   Copper                 -0.00001 dB
+   Gold                   -0.00002 dB
+   Rhodium                -0.00002 dB
+   Iridium                -0.00002 dB
+   Platinum-Iridium 10    -0.00002 dB
+   Monel 400              +0.00004 dB
+   Haynes 188             +0.00019 dB
+   MP35N                  +0.00020 dB
+   Waspaloy               +0.00027 dB
+   Inconel 718            +0.00027 dB
+   Hastelloy C-276        +0.00028 dB
+   Inconel 625            +0.00029 dB
+   René 41               +0.00029 dB
+  [PASS] E1 programme level, every metal (worst 0.00029 dB)
+  [PASS] E2 analytic pink match exact (1.11e-15 dB)
+
+F. Seamless metal changes (1 kHz, −6 dBFS, switched every 50 ms, incl. a change mid-fade)
+  [PASS] F1 output finite through every change 
+  [PASS] F2 no clicks: largest step inside fades vs programme (0.01799 vs 0.01792)
+
+G. Beyond the Curie crossing and extreme float overs
+  [PASS] G1 finite output at +12 … +40 dBFS (20 Hz and 1 kHz) 
+  [PASS] G2 bounded: peak gain stays below +12 dB (worst peak gain +0.05 dB)
+
+H. Determinism and rates
+  [PASS] H1 two runs bit-identical 
+   176.4 kHz: worst THD 0.10000 % (Platinum-Iridium 10)
+   192.0 kHz: worst THD 0.09999 % (Platinum-Iridium 10)
+   352.8 kHz: worst THD 0.09997 % (Platinum-Iridium 10)
+   384.0 kHz: worst THD 0.09997 % (Platinum-Iridium 10)
+  [PASS] H2 budget holds at every internal rate (±3 %) (spread 0.002 dB)
+
+I. CPU (one channel, internal rate)
+   202.8 ns per sample per channel → 7.2 % of one core for stereo at 176.4 kHz, 14.3 % at 352.8 kHz  (-0)
+
+0 failure(s), 18.6 s
+RESULT: ALL TESTS PASSED
