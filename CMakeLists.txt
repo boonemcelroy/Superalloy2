@@ -131,3 +131,22 @@ if (WAVRELY_BUILD_SNAPSHOT)
         target_compile_options (snapshotSuperalloy2 PRIVATE -fno-fast-math -ffp-contract=off)
     endif ()
 endif ()
+
+# ------------------------------------------------------- analyser suite
+# measureSuperalloy2 (frequency response) and analyzeSuperalloy2 (THD, level,
+# IMD, step, null) run the real plugin processor; tools/plotAnalysis2.py draws them.
+option (WAVRELY_BUILD_MEASURE "Build the measurement and analysis tools" OFF)
+if (WAVRELY_BUILD_MEASURE)
+    foreach (tool measureSuperalloy2 analyzeSuperalloy2)
+        juce_add_console_app (${tool} PRODUCT_NAME "${tool}")
+        target_sources (${tool} PRIVATE tools/${tool}.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/TransformerEngine.cpp)
+        target_include_directories (${tool} PRIVATE Source tools)
+        target_compile_definitions (${tool} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JucePlugin_Build_Standalone=0)
+        target_link_libraries (${tool} PRIVATE juce::juce_audio_utils juce::juce_audio_processors juce::juce_gui_basics juce::juce_dsp)
+        if (MSVC)
+            target_compile_options (${tool} PRIVATE /fp:precise /utf-8)
+        else ()
+            target_compile_options (${tool} PRIVATE -fno-fast-math -ffp-contract=off)
+        endif ()
+    endforeach ()
+endif ()
