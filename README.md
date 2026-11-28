@@ -116,13 +116,27 @@ Reports are in `reports/`.
 
 ## 7. Build
 
-**Windows (VS 2026):**
+**Windows (VS 2026):** run `build_windows.cmd` from the repository folder, or double-click it.
 ```
-cmake -S . -B build -G "Visual Studio 18 2026" -A x64 -DWAVRELY_JUCE_DIR=C:/Dev/JUCE
-cmake --build build --config Release --target Superalloy2_VST3 verifySuperalloy2
-build\Release\verifySuperalloy2.exe
+build_windows.cmd                 build Release x64, then run every check
+build_windows.cmd install         ...then install (Administrator command prompt)
+build_windows.cmd clean           delete build-win first
+build_windows.cmd nohostcheck     skip the host check
+build_windows.cmd nopluginval     skip pluginval
 ```
-Copy `build\Superalloy2_artefacts\Release\VST3\Superalloy 2.vst3` to `C:\Program Files\Common Files\VST3\`.
+- **Checks the tools first:** Visual Studio 2026 with the C++ workload, a CMake that has the `Visual Studio 18 2026` generator (CMake 4.2+; Visual Studio's own copy first, then PATH), JUCE 9 at `C:\Dev\JUCE`.
+- **Builds** into `build-win` and **tests what it built:** `verifySuperalloy2`, `hostcheckSuperalloy2` (the built VST3 in a VST3 host) and pluginval strictness 10 at 44.1–352.8 kHz × blocks 1/64/512/4096, if `pluginval.exe` is found.
+- **Reports** go to `reports\windows\` (configure, build log, verify, hostcheck, pluginval, summary).
+- **install** copies the tested `Superalloy 2.vst3` to `C:\Program Files\Common Files\VST3\` only if every check passed, then confirms the installed binary is byte-identical to the tested one.
+- **Settings** (set before running): `JUCE_DIR` (your JUCE 9 folder, or `fetch` to download 9.0.6), `AAX_SDK` (adds AAX; needs PACE signing), `PLUGINVAL` (path to pluginval.exe).
+
+Manual equivalent:
+```
+cmake -S . -B build-win -G "Visual Studio 18 2026" -A x64 -DWAVRELY_JUCE_DIR=C:/Dev/JUCE -DWAVRELY_BUILD_HOSTCHECK=ON
+cmake --build build-win --config Release --parallel
+build-win\Release\verifySuperalloy2.exe
+build-win\hostcheckSuperalloy2_artefacts\Release\hostcheckSuperalloy2.exe "build-win\Superalloy2_artefacts\Release\VST3\Superalloy 2.vst3"
+```
 
 **macOS:** `.github/workflows/macos.yml` builds the universal VST3 and runs all three checks on Apple Silicon and Intel.
 
