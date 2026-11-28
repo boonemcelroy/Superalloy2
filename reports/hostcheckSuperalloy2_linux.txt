@@ -1,8 +1,9 @@
 Superalloy 2 host check: /home/claude/Superalloy2/build/Superalloy2_artefacts/Release/VST3/Superalloy 2.vst3
-  [PASS] VST3 found and described  Superalloy 2 0.1.0 by wavRely Mastering Systems
+  [PASS] VST3 found and described  Superalloy 2 0.2.0 by wavRely Mastering Systems
 
 44.1 kHz, block 441, single precision
-  [PASS] Exports Metal and Bypass (no Contour)  2 parameters
+  [PASS] Exports Metal, Gate and Bypass (no Contour)  3 parameters
+  [PASS] Gate: three positions, default Onset  Onset
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
   [PASS] Reports the oversampling latency  101 samples
   [PASS] Processed path is aligned with the reported latency  best alignment 101 samples
@@ -10,6 +11,11 @@ Superalloy 2 host check: /home/claude/Superalloy2/build/Superalloy2_artefacts/Re
   [PASS] Metal reaches the DSP (René 41)  -27.6 dB residual vs delayed input; Metal reads "René 41"
   [PASS] Passband flat to 20 kHz (superconductor = oversampling + null)  0.02 kHz -0.0000 dB  10.00 kHz 0.0000 dB  18.00 kHz 0.0000 dB  20.00 kHz 0.0000 dB  
   [PASS] Aliasing suppressed (René 41, 15 kHz, 0 dBFS)  non-fundamental residual -116.4 dB
+  [PASS] Gate reaches the DSP: distortion Below < Onset < Past (René 41, 1 kHz, -6 dBFS)  -85.5 / -69.2 / -49.8 dB
+  [PASS] Aliasing suppressed in Past (René 41, 15 kHz, 0 dBFS)  non-fundamental residual -112.4 dB
+  [PASS] No click on Gate changes (Onset -> Past -> Below)  max step in fades 0.29171 vs programme 0.41339
+  [PASS] Saved state recalls Gate (Past)  Past
+  [PASS] A v0.1 session (no Gate) recalls Onset, even into an instance set to Past  René 41 / Gate Onset
   [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
   [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
   [PASS] No click entering or leaving bypass  max step in fades 0.30185 vs programme 0.41339
@@ -17,13 +23,18 @@ Superalloy 2 host check: /home/claude/Superalloy2/build/Superalloy2_artefacts/Re
   [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
 
 96.0 kHz, block 512, single precision
-  [PASS] Exports Metal and Bypass (no Contour)  2 parameters
+  [PASS] Exports Metal, Gate and Bypass (no Contour)  3 parameters
+  [PASS] Gate: three positions, default Onset  Onset
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
   [PASS] Reports the oversampling latency  87 samples
   [PASS] Processed path is aligned with the reported latency  best alignment 87 samples
   [PASS] Engaged: Copper changes the signal, subtly  -60.9 dB residual vs delayed input
   [PASS] Metal reaches the DSP (René 41)  -27.6 dB residual vs delayed input; Metal reads "René 41"
   [PASS] Passband flat to 20 kHz (superconductor = oversampling + null)  0.02 kHz -0.0000 dB  10.00 kHz -0.0000 dB  18.00 kHz -0.0000 dB  20.00 kHz -0.0000 dB  
+  [PASS] Gate reaches the DSP: distortion Below < Onset < Past (René 41, 1 kHz, -6 dBFS)  -85.5 / -69.2 / -49.8 dB
+  [PASS] No click on Gate changes (Onset -> Past -> Below)  max step in fades 0.15771 vs programme 0.21367
+  [PASS] Saved state recalls Gate (Past)  Past
+  [PASS] A v0.1 session (no Gate) recalls Onset, even into an instance set to Past  René 41 / Gate Onset
   [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
   [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
   [PASS] No click entering or leaving bypass  max step in fades 0.16558 vs programme 0.21367
@@ -31,7 +42,8 @@ Superalloy 2 host check: /home/claude/Superalloy2/build/Superalloy2_artefacts/Re
   [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
 
 48.0 kHz, block 480, double precision
-  [PASS] Exports Metal and Bypass (no Contour)  2 parameters
+  [PASS] Exports Metal, Gate and Bypass (no Contour)  3 parameters
+  [PASS] Gate: three positions, default Onset  Onset
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
   [PASS] Reports the oversampling latency  101 samples
   [PASS] Processed path is aligned with the reported latency  best alignment 101 samples
@@ -39,6 +51,11 @@ Superalloy 2 host check: /home/claude/Superalloy2/build/Superalloy2_artefacts/Re
   [PASS] Metal reaches the DSP (René 41)  -27.6 dB residual vs delayed input; Metal reads "René 41"
   [PASS] Passband flat to 20 kHz (superconductor = oversampling + null)  0.02 kHz -0.0000 dB  10.00 kHz 0.0000 dB  18.00 kHz 0.0000 dB  20.00 kHz 0.0000 dB  
   [PASS] Aliasing suppressed (René 41, 15 kHz, 0 dBFS)  non-fundamental residual -115.5 dB
+  [PASS] Gate reaches the DSP: distortion Below < Onset < Past (René 41, 1 kHz, -6 dBFS)  -85.5 / -69.2 / -49.8 dB
+  [PASS] Aliasing suppressed in Past (René 41, 15 kHz, 0 dBFS)  non-fundamental residual -113.6 dB
+  [PASS] No click on Gate changes (Onset -> Past -> Below)  max step in fades 0.30380 vs programme 0.37530
+  [PASS] Saved state recalls Gate (Past)  Past
+  [PASS] A v0.1 session (no Gate) recalls Onset, even into an instance set to Past  René 41 / Gate Onset
   [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
   [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
   [PASS] No click entering or leaving bypass  max step in fades 0.26059 vs programme 0.37530
@@ -46,13 +63,18 @@ Superalloy 2 host check: /home/claude/Superalloy2/build/Superalloy2_artefacts/Re
   [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
 
 352.8 kHz, block 512, single precision
-  [PASS] Exports Metal and Bypass (no Contour)  2 parameters
+  [PASS] Exports Metal, Gate and Bypass (no Contour)  3 parameters
+  [PASS] Gate: three positions, default Onset  Onset
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
   [PASS] Reports zero latency (no oversampling)  0 samples
   [PASS] Processed path is aligned with the reported latency  best alignment 0 samples
   [PASS] Engaged: Copper changes the signal, subtly  -60.8 dB residual vs delayed input
   [PASS] Metal reaches the DSP (René 41)  -27.6 dB residual vs delayed input; Metal reads "René 41"
   [PASS] Passband flat to 20 kHz (superconductor = oversampling + null)  0.02 kHz -0.0000 dB  10.00 kHz -0.0000 dB  18.00 kHz -0.0000 dB  20.00 kHz -0.0000 dB  
+  [PASS] Gate reaches the DSP: distortion Below < Onset < Past (René 41, 1 kHz, -6 dBFS)  -85.4 / -69.2 / -49.8 dB
+  [PASS] No click on Gate changes (Onset -> Past -> Below)  max step in fades 0.04686 vs programme 0.06012
+  [PASS] Saved state recalls Gate (Past)  Past
+  [PASS] A v0.1 session (no Gate) recalls Onset, even into an instance set to Past  René 41 / Gate Onset
   [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
   [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
   [PASS] No click entering or leaving bypass  max step in fades 0.04689 vs programme 0.06012
@@ -60,13 +82,18 @@ Superalloy 2 host check: /home/claude/Superalloy2/build/Superalloy2_artefacts/Re
   [PASS] Recalled instance is bypassed from its first sample  max |out - in| = 0
 
 352.8 kHz, block 512, double precision
-  [PASS] Exports Metal and Bypass (no Contour)  2 parameters
+  [PASS] Exports Metal, Gate and Bypass (no Contour)  3 parameters
+  [PASS] Gate: three positions, default Onset  Onset
   [PASS] Host sees Bypass as the plugin's bypass (VST3 kIsBypass)  Bypass
   [PASS] Reports zero latency (no oversampling)  0 samples
   [PASS] Processed path is aligned with the reported latency  best alignment 0 samples
   [PASS] Engaged: Copper changes the signal, subtly  -60.8 dB residual vs delayed input
   [PASS] Metal reaches the DSP (René 41)  -27.6 dB residual vs delayed input; Metal reads "René 41"
   [PASS] Passband flat to 20 kHz (superconductor = oversampling + null)  0.02 kHz -0.0000 dB  10.00 kHz -0.0000 dB  18.00 kHz -0.0000 dB  20.00 kHz -0.0000 dB  
+  [PASS] Gate reaches the DSP: distortion Below < Onset < Past (René 41, 1 kHz, -6 dBFS)  -85.4 / -69.2 / -49.8 dB
+  [PASS] No click on Gate changes (Onset -> Past -> Below)  max step in fades 0.04686 vs programme 0.06012
+  [PASS] Saved state recalls Gate (Past)  Past
+  [PASS] A v0.1 session (no Gate) recalls Onset, even into an instance set to Past  René 41 / Gate Onset
   [PASS] Bypass On: output == input delayed by the latency, bit for bit  max |out - in| = 0
   [PASS] Bypass Off: identical to an instance never bypassed  max |diff| = 0
   [PASS] No click entering or leaving bypass  max step in fades 0.04689 vs programme 0.06012

@@ -4,8 +4,9 @@
     End-to-end check of the BUILT plugin binary, loaded the way a DAW loads it
     (JUCE's VST3 host), driven only through its exported parameters.
 
-      1. The plugin loads and exports Metal and Bypass, and the host recognises
-         Bypass as the plugin's bypass parameter (VST3 kIsBypass).
+      1. The plugin loads and exports Metal, Gate (Below / Onset / Past, default
+         Onset) and Bypass, and the host recognises Bypass as the plugin's bypass
+         parameter (VST3 kIsBypass).
       2. Latency: reported to the host (oversampling below 176.4 kHz, none at
          or above), and the processed path is time-aligned with it.
       3. Engaged, the plugin changes the signal; Metal reaches the DSP.
@@ -14,6 +15,9 @@
       5. Bypass Off: the output is identical to a second instance that was
          never bypassed (the engine kept running), and neither fade clicks.
       6. Saved state recalls Metal and Bypass in a new instance.
+      7. Gate reaches the DSP (distortion Below < Onset < Past), changes without
+         clicks, is recalled from saved state, and a v0.1 state (no Gate) recalls
+         Onset.
 
     Usage: hostcheckSuperalloy2 <path/to/Superalloy 2.vst3>
     Exit code 0 = all checks passed.
@@ -208,9 +212,13 @@ namespace
         if (dbl && ! a->isUsingDoublePrecision()) { std::printf ("  (host path is single precision only; skipped)\n"); return; }
 
         auto* metalA = findParam (*a, "Metal");   auto* metalR = findParam (*r, "Metal");
+        auto* gateA  = findParam (*a, "Gate");
         auto* bypA   = a->getBypassParameter();
-        check (metalA != nullptr && findParam (*a, "Bypass") != nullptr && findParam (*a, "Contour") == nullptr,
-               "Exports Metal and Bypass (no Contour)", juce::String (a->getParameters().size()) + " parameters");
+        check (metalA != nullptr && gateA != nullptr && findParam (*a, "Bypass") != nullptr && findParam (*a, "Contour") == nullptr
+                   && a->getParameters().size() == 3,
+               "Exports Metal, Gate and Bypass (no Contour)", juce::String (a->getParameters().size()) + " parameters");
+        check (gateA != nullptr && gateA->getNumSteps() == 3 && gateA->getCurrentValueAsText() == "Onset",
+               "Gate: three positions, default Onset", gateA != nullptr ? gateA->getCurrentValueAsText() : juce::String ("missing"));
         check (bypA != nullptr && bypA->getName (64) == "Bypass",
                "Host sees Bypass as the plugin's bypass (VST3 kIsBypass)", bypA != nullptr ? bypA->getName (64) : "none");
         if (metalA == nullptr || bypA == nullptr || metalR == nullptr) return;
@@ -286,6 +294,98 @@ namespace
                 findParam (*s, "Metal")->setValueNotifyingHost (1.0f);       // René 41, the brightest distortion
                 const double r = nonFundamentalDB<Sample> (*s, fs, block, 15000.0, 1.0);
                 check (r < -100.0, "Aliasing suppressed (René 41, 15 kHz, 0 dBFS)", "non-fundamental residual " + juce::String (r, 1) + " dB");
+            }
+        }
+
+        // ---- Gate (v0.2)
+        if (gateA != nullptr)
+        {
+            auto withGate = [&] (int pos) -> std::unique_ptr<juce::AudioPluginInstance>
+            {
+                auto s = load (fmt, desc, fs, block, dbl);
+                if (s != nullptr)
+                {
+                    findParam (*s, "Metal")->setValueNotifyingHost (1.0f);                 // René 41
+                    findParam (*s, "Gate")->setValueNotifyingHost ((float) pos / 2.0f);
+                }
+                return s;
+            };
+            double nf[3] = {};
+            bool ok = true;
+            for (int pos = 0; pos < 3; ++pos)
+                if (auto s = withGate (pos)) nf[pos] = nonFundamentalDB<Sample> (*s, fs, block, 1000.0, 0.5); else ok = false;
+            check (ok && nf[0] < nf[1] - 6.0 && nf[1] < nf[2] - 6.0, "Gate reaches the DSP: distortion Below < Onset < Past (René 41, 1 kHz, -6 dBFS)",
+                   juce::String (nf[0], 1) + " / " + juce::String (nf[1], 1) + " / " + juce::String (nf[2], 1) + " dB");
+
+            if (fs < 60000.0)
+                if (auto s = withGate (2))
+                {
+                    const double ra = nonFundamentalDB<Sample> (*s, fs, block, 15000.0, 1.0);
+                    check (ra < -100.0, "Aliasing suppressed in Past (René 41, 15 kHz, 0 dBFS)", "non-fundamental residual " + juce::String (ra, 1) + " dB");
+                }
+
+            // Gate changes while playing: Onset -> Past -> Below, no clicks
+            if (auto s = withGate (1))
+            {
+                const int m = (int) (2.0 * fs);
+                std::vector<std::vector<double>> og (2, std::vector<double> ((size_t) m));
+                const int g1 = blockStart (0.8 * fs), g2 = blockStart (1.4 * fs);
+                for (int start = 0; start < m; start += block)
+                {
+                    if (start == g1) findParam (*s, "Gate")->setValueNotifyingHost (1.0f);
+                    if (start == g2) findParam (*s, "Gate")->setValueNotifyingHost (0.0f);
+                    runBlock<Sample> (*s, in, og, start, std::min (block, m - start));
+                }
+                const double sf = std::max (maxStep (og, g1 - block, g1 + fade + 2 * block), maxStep (og, g2 - block, g2 + fade + 2 * block));
+                const double sr = std::max (maxStep (og, (int) (0.2 * fs), g1 - block), maxStep (in, 0, m));
+                check (sf <= sr * 1.05, "No click on Gate changes (Onset -> Past -> Below)",
+                       "max step in fades " + juce::String (sf, 5) + " vs programme " + juce::String (sr, 5));
+            }
+
+            // Gate recall, and a v0.1 session (no Gate in its state) recalls Onset
+            if (auto s = withGate (2))
+            {
+                juce::MemoryBlock st;
+                s->getStateInformation (st);
+                juce::String err;
+                auto t = fmt.createInstanceFromDescription (desc, fs, block, err);
+                if (t != nullptr) t->setStateInformation (st.getData(), (int) st.getSize());
+                auto* gt = t != nullptr ? findParam (*t, "Gate") : nullptr;
+                check (gt != nullptr && gt->getCurrentValueAsText() == "Past", "Saved state recalls Gate (Past)",
+                       gt != nullptr ? gt->getCurrentValueAsText() : juce::String ("?"));
+
+                // A session saved by v0.1: the plugin's state has Metal and Bypass only. Built in
+                // the host's own format (VST3PluginState, IComponent = plugin state + the JUCE
+                // VST3 wrapper's private-data trailer), so it reaches the plugin as a DAW sends it.
+                juce::XmlElement v01 ("Superalloy2");
+                for (auto [id, v] : { std::pair<const char*, const char*> { "metal", "14.0" }, { "bypass", "0.0" } })
+                {
+                    auto* e = v01.createNewChildElement ("PARAM");
+                    e->setAttribute ("id", id); e->setAttribute ("value", v);
+                }
+                juce::MemoryBlock comp;
+                juce::AudioProcessor::copyXmlToBinary (v01, comp);
+                juce::MemoryOutputStream trailer;
+                trailer.writeInt64 (0); trailer.writeInt64 (0); trailer << "JUCEPrivateData";
+                comp.append (trailer.getData(), trailer.getDataSize());
+                juce::MemoryBlock hostState;
+                s->getStateInformation (hostState);
+                bool built = false;
+                if (auto head = juce::AudioProcessor::getXmlFromBinary (hostState.getData(), (int) hostState.getSize()))
+                    if (auto* ic = head->getChildByName ("IComponent"))
+                    {
+                        ic->deleteAllTextElements();
+                        ic->addTextElement (comp.toBase64Encoding());
+                        hostState.reset();
+                        juce::AudioProcessor::copyXmlToBinary (*head, hostState);
+                        built = true;
+                    }
+                if (built)
+                    s->setStateInformation (hostState.getData(), (int) hostState.getSize());   // instance currently on Past
+                auto* gs = findParam (*s, "Gate"); auto* ms = findParam (*s, "Metal");
+                check (gs->getCurrentValueAsText() == "Onset" && ms->getCurrentValueAsText().contains ("41"),
+                       "A v0.1 session (no Gate) recalls Onset, even into an instance set to Past",
+                       ms->getCurrentValueAsText() + " / Gate " + gs->getCurrentValueAsText());
             }
         }
 

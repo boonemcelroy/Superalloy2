@@ -3,6 +3,7 @@
     Superalloy 2 — PluginProcessor.h
     Host rate → (oversample to ≥ 176.4 kHz) → Channel2 per channel → (back down)
     → true bypass (40 ms crossfade, dry path delayed by the reported latency).
+    Parameters: Metal (15 choices), Gate (Below / Onset / Past), Bypass.
   ==============================================================================
 */
 #pragma once
@@ -55,7 +56,9 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     static juce::StringArray metalNames();
-    static juce::String gateText (int metalIndex);         // e.g. "+27.25 kV"
+    static juce::StringArray positionNames();               // Below, Onset, Past
+    static juce::String gateText (int metalIndex, int position);    // e.g. "+27.25 kV"
+    static juce::String curieText (int metalIndex, int position);   // e.g. "2.95 K ABOVE CURIE"
     int getOversamplingFactor() const noexcept { return 1 << osLog2; }
 
 private:
@@ -68,6 +71,7 @@ private:
     void processChunk (int numCh, int n, bool bypass);
 
     std::atomic<float>* metalParam = nullptr;
+    std::atomic<float>* gateParam = nullptr;
     std::atomic<float>* bypassRaw = nullptr;
     juce::AudioParameterBool* bypassParameter = nullptr;
     std::shared_ptr<const superalloy::MetalBank> bank;

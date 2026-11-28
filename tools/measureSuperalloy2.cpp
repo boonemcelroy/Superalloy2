@@ -17,7 +17,8 @@
         0.01 Hz drive-blocker and magnetising-inductance transients)
       * gain = sqrt(a²+b²)/A, phase = atan2(b, a)
 
-    Usage: measureSuperalloy2 <out.csv> [sampleRate] [levelDBFS ...]
+    Usage: measureSuperalloy2 [--gate=0|1|2] <out.csv> [sampleRate] [levelDBFS ...]
+    --gate: Below / Onset (default) / Past
     Defaults: 352800 Hz, levels -18 and 0 dBFS.
     CSV columns: metal,level_dbfs,freq_hz,mag_db,phase_deg,latency_samples
     (phase includes the reported latency; subtract 360·f·latency/fs to remove it)
@@ -124,7 +125,13 @@ int main (int argc, char** argv)
     superalloy::tools::useUtf8Console();
     juce::ScopedJuceInitialiser_GUI init;
     std::vector<std::string> args;
-    for (int i = 1; i < argc; ++i) args.emplace_back (argv[i]);
+    int gate = superalloy::field::kDefaultPosition;
+    for (int i = 1; i < argc; ++i)
+    {
+        const std::string a (argv[i]);
+        if (a.rfind ("--gate=", 0) == 0) gate = superalloy::field::clampPosition (std::atoi (a.c_str() + 7));
+        else args.push_back (a);
+    }
     const std::string outPath = args.size() > 0 ? args[0] : "superalloy2_response.csv";
     const double fs = args.size() > 1 ? std::atof (args[1].c_str()) : 352800.0;
     std::vector<double> levels;
@@ -153,6 +160,8 @@ int main (int argc, char** argv)
             Superalloy2AudioProcessor proc;
             auto* p = proc.apvts.getParameter ("metal");
             p->setValueNotifyingHost (p->convertTo0to1 ((float) m));
+            auto* gp = proc.apvts.getParameter ("gate");
+            gp->setValueNotifyingHost (gp->convertTo0to1 ((float) gate));
             proc.setPlayConfigDetails (2, 2, fs, 4096);
             proc.setProcessingPrecision (juce::AudioProcessor::doublePrecision);
             proc.prepareToPlay (fs, 4096);

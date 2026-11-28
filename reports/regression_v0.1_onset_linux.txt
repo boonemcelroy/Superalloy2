@@ -1,0 +1,13 @@
+Superalloy 2 v0.2 — regression against v0.1 (Gate at its default, Onset)
+
+Tool: tools/dumpSuperalloy2.cpp, built once against the v0.1 sources (commit eeda0ce)
+and once against v0.2. It drives the real plugin processor (oversampling, metal
+crossfades incl. a change mid-fade, true bypass on/off) with fixed stimuli
+(portable LCG noise + 997 Hz sine on L, 20 Hz-20 kHz sweep on R), irregular block
+sizes 512/37/1024/1/300, at 44.1, 96 and 352.8 kHz, single and double precision,
+and writes every output sample as a raw double.
+
+v0.1 output: 23659200 bytes, SHA-256 c47d9b02bb75422544a701dfa9a198f678ff0eb7a1a2abac114058365046866b
+v0.2 output: 23659200 bytes, SHA-256 c47d9b02bb75422544a701dfa9a198f678ff0eb7a1a2abac114058365046866b
+
+cmp: identical. Onset in v0.2 reproduces v0.1 bit for bit.

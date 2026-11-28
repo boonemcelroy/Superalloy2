@@ -20,7 +20,8 @@
     quadratic trend (absorbs the slow 0.01 Hz drive-blocker and magnetising
     transients).
 
-    Usage: analyzeSuperalloy2 <out-dir> [sampleRate]   (default 352800)
+    Usage: analyzeSuperalloy2 [--gate=0|1|2] <out-dir> [sampleRate]   (default 352800)
+           --gate: Below / Onset (default) / Past
   ==============================================================================
 */
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -102,6 +103,8 @@ namespace
         std::vector<double> A, b;
     };
 
+    int gGate = superalloy::field::kDefaultPosition;   // --gate=
+
     //==========================================================================
     // One mono processor per metal.
     struct Rig
@@ -110,6 +113,8 @@ namespace
         {
             auto* p = proc.apvts.getParameter ("metal");
             p->setValueNotifyingHost (p->convertTo0to1 ((float) metal));
+            auto* g = proc.apvts.getParameter ("gate");
+            g->setValueNotifyingHost (g->convertTo0to1 ((float) gGate));
             juce::AudioProcessor::BusesLayout mono;
             mono.inputBuses.add (juce::AudioChannelSet::mono());
             mono.outputBuses.add (juce::AudioChannelSet::mono());
@@ -366,9 +371,16 @@ int main (int argc, char** argv)
 {
     superalloy::tools::useUtf8Console();
     juce::ScopedJuceInitialiser_GUI init;
-    const juce::File outDir (argc > 1 ? juce::String (argv[1]) : juce::File::getCurrentWorkingDirectory().getFullPathName());
+    std::vector<juce::String> args;
+    for (int i = 1; i < argc; ++i)
+    {
+        const juce::String a (argv[i]);
+        if (a.startsWith ("--gate=")) gGate = superalloy::field::clampPosition (a.fromFirstOccurrenceOf ("=", false, false).getIntValue());
+        else args.push_back (a);
+    }
+    const juce::File outDir (args.size() > 0 ? args[0] : juce::File::getCurrentWorkingDirectory().getFullPathName());
     outDir.createDirectory();
-    const double fs = argc > 2 ? std::atof (argv[2]) : 352800.0;
+    const double fs = args.size() > 1 ? args[1].getDoubleValue() : 352800.0;
     constexpr int NM = superalloy::kNumMetals;
 
     // grids

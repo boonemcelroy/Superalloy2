@@ -49,6 +49,20 @@
     is (gap − lock margin) × one gate coupling, scaled so the most stubborn metal
     (Hastelloy C-276) needs exactly 60 kV.
 
+    v0.2 — the Gate switch (owner rulings, 28 Nov 2026): three operating points,
+    the same distance from the Curie point for every metal, tuned to be musical
+    (THD rises smoothly with level; each harmonic below the one before it):
+      Below  D = 3      8.86 K above the Curie point: ~10× cleaner than Onset, pure H2
+      Onset  D = 1      2.95 K above: v0.1, bit-identical
+      Past   D = −0.25  0.74 K past the Curie point, magnetic at rest. Its curve
+                        is the paramagnet's at D = 0.5 mirrored and driven 6 dB
+                        harder (χ ∝ 1/(1 − 4βv) vs 1/(1 + 2βv)): the same small-
+                        signal response, 2× that point's THD below −6 dBFS. Positive
+                        peaks above −1.3 dBFS swing the metal out of magnetism: a
+                        knee where H3 joins H2.
+    One gate coupling serves every metal, so equal kelvin are equal volts:
+    Below = onset − 1.20 kV, Past = onset + 0.75 kV (Hastelloy C-276: 60.75 kV).
+
     Labels: [D] published  [P] standard equation  [A] assumption  [INV] invention
   ==============================================================================
 */
@@ -114,6 +128,28 @@ namespace superalloy::field
         return (0.75 + 0.25 * std::tanh (D / r)) / std::sqrt (D * D + r * r);
     }
 
+    //------------------------------------------------------- gate positions
+    inline constexpr int kNumPositions = 3;
+    enum Position : int { kBelow = 0, kOnset = 1, kPast = 2 };
+    inline constexpr int kDefaultPosition = kOnset;
+    inline constexpr double kPositionD[kNumPositions] = { 3.0, 1.0, -0.25 };   // owner-approved voicings
+    inline constexpr const char* kPositionNames[kNumPositions] = { "Below", "Onset", "Past" };
+
+    inline int clampPosition (int pos) noexcept { return std::clamp (pos, 0, kNumPositions - 1); }
+
+    // [P] T − T_C at the lock point (2.952 K at 25 °C).
+    inline double lockKelvin() noexcept { return gap::kOperatingK * lockMargin(); }
+
+    // [P] Distance of a position's operating point above the Curie point (negative: past it).
+    inline double kelvinAboveCurie (int pos) noexcept { return kPositionD[clampPosition (pos)] * lockKelvin(); }
+
+    // [P] Gate voltage for metal m at a switch position: the onset voltage plus the
+    // volts that move T_C by (1 − D) · lockKelvin (≈ 600 V per unit of D).
+    inline double gateVolts (int m, int pos) noexcept
+    {
+        return isGated (m) ? gateVolts (m) + (1.0 - kPositionD[clampPosition (pos)]) * lockKelvin() / kelvinPerVolt() : 0.0;
+    }
+
     //---------------------------------------------------------- the winding
     // [P] length of the gated windings at the Superalloy geometry (AWG 18):
     // R = ρ ℓ / A with the copper reference resistances, identical for every metal.
@@ -135,16 +171,20 @@ namespace superalloy::field
         double kk = 0.0;        // (T/2) · (R_e ‖ R_loop)
         double halfT = 0.0;
         double vgScale = 0.0;   // R_e / (1 + R_e / R_loop)
+        double d0 = 1.0;        // operating point D (1 = the lock point at onset)
+        double Lss = 0.0;       // H, small-signal inductance at the operating point
 
-        void prepare (int m, double fs) noexcept
+        void prepare (int m, double fs, double operatingD = 1.0) noexcept
         {
             gated = isGated (m);
+            d0 = operatingD;
             const auto w = windingFor (m);
             Rloop = 2.0 * (w.Rp + w.Rs) + kRLoad;
             invRloop = 1.0 / Rloop;
             if (! gated) return;
             beta = field::beta();
             L0 = inductancePerUnitChi() * chiLock;
+            Lss = L0 * (susceptibilityShape (d0) / susceptibilityShape (1.0));   // exactly L0 at onset
             Re = kEddyFactor * (w.Rs + w.Rp);
             halfT = 0.5 / fs;
             const double Rpar = Re * Rloop / (Re + Rloop);
@@ -156,7 +196,7 @@ namespace superalloy::field
         std::complex<double> smallSignal (double hz) const noexcept
         {
             if (! gated) return { 1.0, 0.0 };
-            const std::complex<double> sL (0.0, 2.0 * kPi * hz * L0);
+            const std::complex<double> sL (0.0, 2.0 * kPi * hz * Lss);
             const auto Zg = sL * Re / (Re + sL);
             return Rloop / (Rloop + Zg);
         }
@@ -182,7 +222,7 @@ namespace superalloy::field
 
         double inductance (double v) const noexcept
         {
-            return prm->L0 * susceptibilityShape (1.0 + prm->beta * v);
+            return prm->L0 * susceptibilityShape (prm->d0 + prm->beta * v);
         }
 
         double process (double v) noexcept

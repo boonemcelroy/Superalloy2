@@ -140,13 +140,15 @@ void SegmentSwitch::paint (juce::Graphics& g)
 }
 
 //==============================================================================
-GateReadout::GateReadout (juce::RangedAudioParameter& metalParam)
-    : attachment (metalParam, [this] (float v) { metal = juce::jlimit (0, superalloy::kNumMetals - 1, (int) std::lround (v)); repaint(); })
+GateReadout::GateReadout (juce::RangedAudioParameter& metalParam, juce::RangedAudioParameter& gateParam)
+    : metalAttachment (metalParam, [this] (float v) { metal = juce::jlimit (0, superalloy::kNumMetals - 1, (int) std::lround (v)); repaint(); }),
+      gateAttachment  (gateParam,  [this] (float v) { position = superalloy::field::clampPosition ((int) std::lround (v)); repaint(); })
 {
-    setTitle ("Gate");
-    setDescription ("Gate voltage that locks the chosen metal at its magnetic onset; 1:10 step-up");
+    setTitle ("Gate voltage");
+    setDescription ("Gate voltage for the chosen metal and Gate position, its distance from the Curie point, and the 1:10 step-up");
     setInterceptsMouseClicks (false, false);
-    attachment.sendInitialUpdate();
+    metalAttachment.sendInitialUpdate();
+    gateAttachment.sendInitialUpdate();
 }
 
 void GateReadout::paint (juce::Graphics& g)
@@ -161,16 +163,19 @@ void GateReadout::paint (juce::Graphics& g)
     auto text = getLocalBounds().reduced (16, 0);
     g.setFont (juce::Font (juce::FontOptions (15.0f)).withExtraKerningFactor (0.08f));
     g.setColour (kTextBright);
-    g.drawText (Superalloy2AudioProcessor::gateText (metal), text, juce::Justification::centredLeft);
-    g.setFont (juce::Font (juce::FontOptions (13.0f)).withExtraKerningFactor (0.22f));
+    g.drawText (Superalloy2AudioProcessor::gateText (metal, position), text.removeFromLeft (96), juce::Justification::centredLeft);
+    g.setFont (juce::Font (juce::FontOptions (12.0f)).withExtraKerningFactor (0.16f));
     g.setColour (kTextDim);
-    g.drawText ("STEP-UP 1:10", text, juce::Justification::centredRight);
+    g.drawText ("STEP-UP 1:10", text.removeFromRight (100), juce::Justification::centredRight);
+    g.drawText (Superalloy2AudioProcessor::curieText (metal, position), text, juce::Justification::centred);
 }
 
 //==============================================================================
 Superalloy2AudioProcessorEditor::Superalloy2AudioProcessorEditor (Superalloy2AudioProcessor& p)
     : AudioProcessorEditor (&p), processorRef (p),
-      gate (*p.apvts.getParameter ("metal")),
+      gateSwitch (*p.apvts.getParameter ("gate"), { "BELOW", "ONSET", "PAST" }, "Gate",
+                  "Gate: Below (8.9 K above the Curie point, cleanest), Onset (2.95 K above), Past (0.74 K past it, magnetic at rest)"),
+      readout (*p.apvts.getParameter ("metal"), *p.apvts.getParameter ("gate")),
       bypass (*p.apvts.getParameter ("bypass"), { "OFF", "ON" }, "Bypass", "True bypass: On passes the input through untouched")
 {
     setLookAndFeel (&lnf);
@@ -181,7 +186,8 @@ Superalloy2AudioProcessorEditor::Superalloy2AudioProcessorEditor (Superalloy2Aud
     addAndMakeVisible (metalBox);
     attachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment> (processorRef.apvts, "metal", metalBox);
 
-    addAndMakeVisible (gate);
+    addAndMakeVisible (gateSwitch);
+    addAndMakeVisible (readout);
     addAndMakeVisible (bypass);
 
     setResizable (false, false);
@@ -203,7 +209,7 @@ void Superalloy2AudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (kEngraving);
     const auto box = metalBox.getBounds();
     g.drawText ("METAL", box.getX(), box.getY() - 22, box.getWidth(), 18, juce::Justification::centredLeft);
-    const auto gt = gate.getBounds();
+    const auto gt = gateSwitch.getBounds();
     g.drawText ("GATE", gt.getX(), gt.getY() - 22, gt.getWidth(), 18, juce::Justification::centredLeft);
     const auto bp = bypass.getBounds();
     g.drawText ("BYPASS", bp.getX(), bp.getY() - 22, bp.getWidth(), 18, juce::Justification::centredLeft);
@@ -217,9 +223,10 @@ void Superalloy2AudioProcessorEditor::paint (juce::Graphics& g)
 void Superalloy2AudioProcessorEditor::resized()
 {
     metalBox.setBounds (getLocalBounds().withSizeKeepingCentre (380, 38).translated (0, -22));
-    gate.setBounds (juce::Rectangle<int> (0, 0, metalBox.getWidth(), 32)
-                        .withX (metalBox.getX())
-                        .withY (metalBox.getBottom() + 44));
+    gateSwitch.setBounds (juce::Rectangle<int> (0, 0, metalBox.getWidth(), 32)   // three segments, as wide as the Metal box
+                              .withX (metalBox.getX())                           // (Superalloy's Contour position)
+                              .withY (metalBox.getBottom() + 44));
+    readout.setBounds (gateSwitch.getBounds().withHeight (28).withY (gateSwitch.getBottom() + 10));
     bypass.setBounds (juce::Rectangle<int> (0, 0, 150, 32)
                           .withX (kWidth - 20 - 150)
                           .withY (38));

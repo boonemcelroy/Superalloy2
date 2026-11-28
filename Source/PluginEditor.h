@@ -1,10 +1,11 @@
 /*
   ==============================================================================
     Superalloy 2 — PluginEditor.h
-    A medium heat-tinted Inconel rectangle with one dropdown ("Metal"), a gate
-    readout below it (the voltage that locks the chosen metal at its magnetic
-    onset, and the 1:10 step-up) and, top right, the two-position "Bypass"
-    switch (Off / On) carried over from Superalloy.
+    A medium heat-tinted Inconel rectangle with one dropdown ("Metal"), the
+    three-position "Gate" switch below it (Below / Onset / Past, laid out like
+    Superalloy's Contour switch), a readout under the switch (the gate voltage
+    for this metal and position, its distance from the Curie point, the 1:10
+    step-up) and, top right, the two-position "Bypass" switch (Off / On).
   ==============================================================================
 */
 #pragma once
@@ -49,16 +50,17 @@ private:
 };
 
 //==============================================================================
-// Read-only readout bound to the Metal parameter: shows the gate voltage.
+// Read-only readout bound to the Metal and Gate parameters: shows the gate
+// voltage, the distance from the Curie point and the step-up.
 class GateReadout final : public juce::Component
 {
 public:
-    explicit GateReadout (juce::RangedAudioParameter& metalParam);
+    GateReadout (juce::RangedAudioParameter& metalParam, juce::RangedAudioParameter& gateParam);
     void paint (juce::Graphics&) override;
 
 private:
-    juce::ParameterAttachment attachment;
-    int metal = 0;
+    juce::ParameterAttachment metalAttachment, gateAttachment;
+    int metal = 0, position = 1;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GateReadout)
 };
@@ -81,7 +83,8 @@ private:
     juce::Image background;
     juce::ComboBox metalBox;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> attachment;
-    GateReadout gate;
+    SegmentSwitch gateSwitch;
+    GateReadout readout;
     SegmentSwitch bypass;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (Superalloy2AudioProcessorEditor)

@@ -15,7 +15,7 @@ if (APPLE)
     set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 endif ()
 
-project (Superalloy2 VERSION 0.1.0 LANGUAGES C CXX)
+project (Superalloy2 VERSION 0.2.0 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -50,8 +50,8 @@ juce_add_plugin (Superalloy2
     PLUGIN_MANUFACTURER_CODE   Wvry
     PLUGIN_CODE                Sal2
     PRODUCT_NAME               "Superalloy 2"
-    DESCRIPTION                "Field-effect transformer: 1:10 step-up, metal windings gated to magnetic onset"
-    VERSION                    0.1.0
+    DESCRIPTION                "Field-effect transformer: 1:10 step-up, metal windings gated below, at or past magnetic onset"
+    VERSION                    0.2.0
     FORMATS                    ${WAVRELY_FORMATS}
     IS_SYNTH                   FALSE
     NEEDS_MIDI_INPUT           FALSE
@@ -133,11 +133,12 @@ if (WAVRELY_BUILD_SNAPSHOT)
 endif ()
 
 # ------------------------------------------------------- analyser suite
-# measureSuperalloy2 (frequency response) and analyzeSuperalloy2 (THD, level,
-# IMD, step, null) run the real plugin processor; tools/plotAnalysis2.py draws them.
+# measureSuperalloy2 (frequency response), analyzeSuperalloy2 (THD, level,
+# IMD, step, null) and dumpSuperalloy2 (raw regression render) run the real
+# plugin processor; tools/plotAnalysis2.py draws the graphs.
 option (WAVRELY_BUILD_MEASURE "Build the measurement and analysis tools" OFF)
 if (WAVRELY_BUILD_MEASURE)
-    foreach (tool measureSuperalloy2 analyzeSuperalloy2)
+    foreach (tool measureSuperalloy2 analyzeSuperalloy2 dumpSuperalloy2)
         juce_add_console_app (${tool} PRODUCT_NAME "${tool}")
         target_sources (${tool} PRIVATE tools/${tool}.cpp Source/PluginProcessor.cpp Source/PluginEditor.cpp Source/TransformerEngine.cpp)
         target_include_directories (${tool} PRIVATE Source tools)

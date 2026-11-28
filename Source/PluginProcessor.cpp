@@ -19,14 +19,30 @@ juce::StringArray Superalloy2AudioProcessor::metalNames()
     return names;
 }
 
-juce::String Superalloy2AudioProcessor::gateText (int metalIndex)
+juce::StringArray Superalloy2AudioProcessor::positionNames()
+{
+    juce::StringArray names;
+    for (const char* n : field::kPositionNames)
+        names.add (n);
+    return names;
+}
+
+juce::String Superalloy2AudioProcessor::gateText (int metalIndex, int position)
 {
     metalIndex = juce::jlimit (0, kNumMetals - 1, metalIndex);
     if (! field::isGated (metalIndex))
         return "NOT GATED";
-    const double kv = field::gateVolts (metalIndex) / 1000.0;
+    const double kv = field::gateVolts (metalIndex, position) / 1000.0;
     return (kv < 0.0 ? juce::String::fromUTF8 ("\xE2\x88\x92") : juce::String ("+"))   // true minus sign
          + juce::String (std::abs (kv), 2) + " kV";
+}
+
+juce::String Superalloy2AudioProcessor::curieText (int metalIndex, int position)
+{
+    if (! field::isGated (juce::jlimit (0, kNumMetals - 1, metalIndex)))
+        return {};
+    const double k = field::kelvinAboveCurie (position);
+    return juce::String (std::abs (k), 2) + (k >= 0.0 ? " K ABOVE CURIE" : " K PAST CURIE");
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout Superalloy2AudioProcessor::createLayout()
@@ -34,6 +50,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout Superalloy2AudioProcessor::c
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
     layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "metal", 1 },
                                                               "Metal", metalNames(), kDefaultMetal));
+    layout.add (std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { "gate", 1 },
+                                                              "Gate", positionNames(), field::kDefaultPosition));
     layout.add (std::make_unique<juce::AudioParameterBool> (juce::ParameterID { "bypass", 1 },
                                                             "Bypass", false));
     return layout;
@@ -46,6 +64,7 @@ Superalloy2AudioProcessor::Superalloy2AudioProcessor()
       apvts (*this, nullptr, "Superalloy2", createLayout())
 {
     metalParam = apvts.getRawParameterValue ("metal");
+    gateParam = apvts.getRawParameterValue ("gate");
     bypassRaw = apvts.getRawParameterValue ("bypass");
     bypassParameter = dynamic_cast<juce::AudioParameterBool*> (apvts.getParameter ("bypass"));
     jassert (bypassParameter != nullptr);
@@ -120,9 +139,10 @@ void Superalloy2AudioProcessor::prepareToPlay (double sampleRate, int samplesPer
 
     bank = bankForRate (sampleRate * (double) (1 << osLog2));
     const int metal = juce::jlimit (0, kNumMetals - 1, (int) std::lround (metalParam->load()));
+    const int position = field::clampPosition ((int) std::lround (gateParam->load()));
     channels.assign ((size_t) numCh, Channel2 {});
     for (auto& c : channels)
-        c.prepare (*bank, metal);
+        c.prepare (*bank, metal, position);
 
     wet.setSize (numCh, maxBlock, false, true, false);
     dry.setSize (numCh, maxBlock, false, true, false);
@@ -246,10 +266,11 @@ void Superalloy2AudioProcessor::processSamples (juce::AudioBuffer<Sample>& buffe
     const int numCh = juce::jmin (buffer.getNumChannels(), (int) channels.size());
     const int total = buffer.getNumSamples();
     const int metal = juce::jlimit (0, kNumMetals - 1, (int) std::lround (metalParam->load()));
+    const int position = field::clampPosition ((int) std::lround (gateParam->load()));
     const bool bypass = forceBypass || bypassRaw->load() >= 0.5f;
 
     for (auto& c : channels)
-        c.selectMetal (metal);                        // seamless: 40 ms crossfade inside
+        c.select (metal, position);                   // seamless: 40 ms crossfade inside
 
     for (int start = 0; start < total; start += maxBlock)
     {
@@ -312,7 +333,16 @@ void Superalloy2AudioProcessor::setStateInformation (const void* data, int sizeI
 {
     if (auto xml = getXmlFromBinary (data, sizeInBytes))
         if (xml->hasTagName (apvts.state.getType()))
+        {
             apvts.replaceState (juce::ValueTree::fromXml (*xml));
+            // A parameter missing from the saved state (a v0.1 session has no Gate) takes
+            // its default, so old sessions recall exactly as saved (Gate = Onset). JUCE's
+            // replaceState would otherwise keep whatever value the instance had.
+            for (auto* p : getParameters())
+                if (auto* rp = dynamic_cast<juce::RangedAudioParameter*> (p))
+                    if (xml->getChildByAttribute ("id", rp->paramID) == nullptr)
+                        rp->setValueNotifyingHost (rp->getDefaultValue());
+        }
 }
 
 //==============================================================================
