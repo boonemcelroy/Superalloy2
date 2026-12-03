@@ -6,7 +6,7 @@
 #               ID signing + notarisation when the secrets below exist, then
 #               hostcheckSuperalloy2 (loads the signed VST3 in a JUCE VST3 host:
 #               hookup, latency, passband, aliasing, true bypass, recall) and
-#               pluginval strictness 10.
+#               pluginval strictness 10 at 44.1–352.8 kHz, blocks 1–4096.
 #  test-intel   macos-15-intel: the same three on the x86_64 slice of the same binary.
 #  release      on a tag v*: publishes the zip as a GitHub Release.
 #
@@ -31,6 +31,9 @@ env:
   TARGET: Superalloy2
   PRODUCT: Superalloy 2
   PLUGINVAL_URL: https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+  # Same coverage as build_windows.cmd and the Linux run: 44.1 kHz to DXD, blocks 1 to 4096.
+  PLUGINVAL_RATES: 44100,48000,88200,96000,176400,192000,352800
+  PLUGINVAL_BLOCKS: 1,64,512,4096
 
 jobs:
   build:
@@ -126,9 +129,11 @@ jobs:
           curl -fsSL -o "$RUNNER_TEMP/pluginval.zip" "$PLUGINVAL_URL"
           ditto -x -k "$RUNNER_TEMP/pluginval.zip" "$RUNNER_TEMP/pluginval"
           PV="$RUNNER_TEMP/pluginval/pluginval.app/Contents/MacOS/pluginval"
-          arch -arm64 "$PV" --strictness-level 10 --validate-in-process --validate "$VST3" \
+          arch -arm64 "$PV" --strictness-level 10 --validate-in-process \
+            --sample-rates "$PLUGINVAL_RATES" --block-sizes "$PLUGINVAL_BLOCKS" --validate "$VST3" \
             | tee reports-ci/pluginval_macos_arm64.txt
           grep -q "SUCCESS" reports-ci/pluginval_macos_arm64.txt
+          for r in ${PLUGINVAL_RATES//,/ }; do grep -q "sample rate \[$r\]" reports-ci/pluginval_macos_arm64.txt || { echo "pluginval did not test $r Hz"; exit 1; }; done
 
       - name: Package
         run: |
@@ -168,7 +173,7 @@ jobs:
   test-intel:
     needs: build
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -200,8 +205,11 @@ jobs:
           curl -fsSL -o pluginval.zip "$PLUGINVAL_URL"
           ditto -x -k pluginval.zip pluginval
           arch -x86_64 pluginval/pluginval.app/Contents/MacOS/pluginval \
-            --strictness-level 10 --validate-in-process --validate "$VST3" | tee pluginval_macos_x86_64.txt
+            --strictness-level 10 --validate-in-process \
+            --sample-rates "$PLUGINVAL_RATES" --block-sizes "$PLUGINVAL_BLOCKS" \
+            --validate "$VST3" | tee pluginval_macos_x86_64.txt
           grep -q "SUCCESS" pluginval_macos_x86_64.txt
+          for r in ${PLUGINVAL_RATES//,/ }; do grep -q "sample rate \[$r\]" pluginval_macos_x86_64.txt || { echo "pluginval did not test $r Hz"; exit 1; }; done
 
       - uses: actions/upload-artifact@v4
         with:
