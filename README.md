@@ -1,6 +1,6 @@
 # Superalloy 2 — v0.2
 
-**wavRely Mastering Systems** · VST3 (AAX when the Avid SDK is supplied) · Windows, macOS (universal), Linux · JUCE 9.0.6
+**wavRely Mastering Systems** · VST3 · Audio Unit (macOS) · AAX when the Avid SDK is supplied · Windows, macOS (universal), Linux · JUCE 9.0.6
 
 Superalloy 2 is the field-effect sequel to Superalloy. The metal-wound 1:10 step-up / 10:1 step-down transformer pair is unchanged from Superalloy 6.4. Its high-voltage windings now sit inside a gate sleeve. A DC gate voltage moves each metal's Curie point until the metal sits just above its **magnetic onset**. The winding then carries a magnetisation: it becomes inductive. The stepped-up audio rides on the gate, so the music moves the metal's magnetism. That is the waveshaping.
 
@@ -198,7 +198,9 @@ build-win\Release\verifySuperalloy2.exe
 build-win\hostcheckSuperalloy2_artefacts\Release\hostcheckSuperalloy2.exe "build-win\Superalloy2_artefacts\Release\VST3\Superalloy 2.vst3"
 ```
 
-**macOS:** `.github/workflows/macos.yml` builds the universal VST3 and runs all three checks on Apple Silicon and Intel.
+**macOS:** `.github/workflows/macos.yml` builds the universal VST3 and Audio Unit (`Superalloy 2.component`, type `aufx`, subtype `Sal2`, manufacturer `Wvry`). On Apple Silicon and on Intel it runs verifySuperalloy2, hostcheckSuperalloy2 (VST3), Apple's `auval` on the installed AU, and pluginval strictness 10 on both formats at 44.1–352.8 kHz. It also tests the package the way a user receives it: the zip is marked as a browser download, unpacked, and installed with `Install.command`, which must clear the quarantine flag and pass `auval`.
+
+macOS install for users: `packaging/macos/INSTALL.txt` (shipped in the zip). Logic Pro loads Audio Units only; it does not load VST3.
 
 **Linux:**
 ```

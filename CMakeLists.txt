@@ -38,6 +38,10 @@ else ()
 endif ()
 
 set (WAVRELY_FORMATS VST3)
+if (APPLE)
+    # Audio Unit for Logic Pro and other AU-only hosts (same processor, same DSP).
+    list (APPEND WAVRELY_FORMATS AU)
+endif ()
 if (WAVRELY_AAX_SDK)
     juce_set_aax_sdk_path ("${WAVRELY_AAX_SDK}")
     list (APPEND WAVRELY_FORMATS AAX)
@@ -60,6 +64,7 @@ juce_add_plugin (Superalloy2
     EDITOR_WANTS_KEYBOARD_FOCUS FALSE
     COPY_PLUGIN_AFTER_BUILD    FALSE
     VST3_CATEGORIES            Fx Mastering
+    AU_MAIN_TYPE               kAudioUnitType_Effect
     AAX_CATEGORY               AAX_ePlugInCategory_Harmonic)
 
 target_sources (Superalloy2 PRIVATE
